@@ -1,0 +1,88 @@
+// Decentralized Student Management System — data model
+// SQLite for local development; schema kept PostgreSQL-compatible.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// University staff who operate the system.
+model User {
+  id            String     @id @default(cuid())
+  email         String     @unique
+  passwordHash  String
+  name          String
+  role          String     @default("ADMIN")
+  walletAddress String?
+  createdAt     DateTime   @default(now())
+  auditLogs     AuditLog[]
+}
+
+/// A student and their lifecycle status.
+/// status: ENROLLED | GRADUATED | WITHDRAWN
+/// aiRiskBand: Low | Medium | High
+model Student {
+  id                 String           @id @default(cuid())
+  registrationNumber String           @unique
+  fullName           String
+  email              String?
+  dateOfBirth        DateTime?
+  enrollmentDate     DateTime
+  programName        String
+  status             String           @default("ENROLLED")
+  aiRiskScore        Float            @default(0)
+  aiRiskBand         String           @default("Low")
+  photoUrl           String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  academicRecords    AcademicRecord[]
+  degrees            Degree[]
+}
+
+/// Per-semester academic performance for a student.
+model AcademicRecord {
+  id                   String   @id @default(cuid())
+  studentId            String
+  student              Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  semester             Int
+  attendancePercentage Float
+  assignmentScore      Float
+  projectScore         Float
+  remarks              String?
+  createdAt            DateTime @default(now())
+}
+
+/// A degree certificate; its hash is notarized on-chain.
+/// blockchainStatus: PENDING | ISSUED | FAILED
+model Degree {
+  id               String    @id @default(cuid())
+  studentId        String
+  student          Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  fileName         String
+  fileUrl          String
+  documentHash     String    @unique
+  blockchainTxHash String?
+  blockchainStatus String    @default("PENDING")
+  issuerWallet     String?
+  issuedAt         DateTime?
+  createdAt        DateTime  @default(now())
+}
+
+/// Immutable Web2 audit trail of every privileged action.
+/// action: CREATE | UPDATE | DELETE | ISSUE | BATCH_ISSUE | LOGIN | RETRAIN
+/// entityType: STUDENT | ACADEMIC_RECORD | DEGREE | AUTH | AI_MODEL
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  actorEmail String
+  action     String
+  entityType String
+  entityId   String?
+  details    String?
+  createdAt  DateTime @default(now())
+}

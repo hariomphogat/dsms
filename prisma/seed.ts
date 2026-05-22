@@ -49,8 +49,8 @@ function clamp(n: number, lo: number, hi: number): number {
 
 const TIER_BASE: Record<Tier, { att: number; asg: number; prj: number }> = {
   strong: { att: 93, asg: 89, prj: 91 },
-  medium: { att: 79, asg: 71, prj: 73 },
-  weak: { att: 64, asg: 56, prj: 53 },
+  medium: { att: 70, asg: 60, prj: 62 },
+  weak: { att: 52, asg: 45, prj: 43 },
 };
 
 // Deterministic per-semester wobble so seeds are reproducible.

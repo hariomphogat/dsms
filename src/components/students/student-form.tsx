@@ -10,6 +10,8 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { FormField } from "@/components/form-field";
 import { apiFetch } from "@/lib/api-client";
 import { PROGRAMS, STUDENT_STATUSES } from "@/lib/constants";
+import { OcrAutofill } from "@/components/students/ocr-autofill";
+import type { ParsedStudentFields } from "@/lib/ocr";
 
 export type StudentFormValues = {
   registrationNumber: string;
@@ -54,6 +56,19 @@ export function StudentForm({
     setValues((v) => ({ ...v, [key]: value }));
   }
 
+  function applyOcr(fields: ParsedStudentFields) {
+    setValues((v) => ({
+      ...v,
+      fullName: fields.fullName || v.fullName,
+      registrationNumber: fields.registrationNumber || v.registrationNumber,
+      programName:
+        fields.programName &&
+        PROGRAMS.includes(fields.programName as (typeof PROGRAMS)[number])
+          ? fields.programName
+          : v.programName,
+    }));
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -88,8 +103,10 @@ export function StudentForm({
     : [values.programName, ...PROGRAMS];
 
   return (
-    <form onSubmit={onSubmit}>
-      <Card className="space-y-5 p-6">
+    <div className="space-y-4">
+      {mode === "create" && <OcrAutofill onExtracted={applyOcr} />}
+      <form onSubmit={onSubmit}>
+        <Card className="space-y-5 p-6">
         <div className="grid gap-5 sm:grid-cols-2">
           <FormField
             label="Registration Number"
@@ -188,7 +205,8 @@ export function StudentForm({
                 : "Save Changes"}
           </Button>
         </div>
-      </Card>
-    </form>
+        </Card>
+      </form>
+    </div>
   );
 }

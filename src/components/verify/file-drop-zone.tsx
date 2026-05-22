@@ -8,10 +8,14 @@ export function FileDropZone({
   onFile,
   accept = "application/pdf",
   disabled = false,
+  label = "Drag & drop the degree PDF here",
+  hint = "or click to browse — the file is hashed locally and never uploaded",
 }: {
   onFile: (file: File) => void;
   accept?: string;
   disabled?: boolean;
+  label?: string;
+  hint?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -59,12 +63,8 @@ export function FileDropZone({
       <div className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
         <UploadCloud className="size-6" />
       </div>
-      <p className="mt-3 text-sm font-medium">
-        Drag &amp; drop the degree PDF here
-      </p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        or click to browse — the file is hashed locally and never uploaded
-      </p>
+      <p className="mt-3 text-sm font-medium">{label}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
     </div>
   );
 }

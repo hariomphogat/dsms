@@ -4,13 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import {
-  ArrowLeft,
-  Pencil,
-  Trash2,
-  GraduationCap,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -23,17 +17,11 @@ import {
   AcademicRecordsPanel,
   type AcademicRecord,
 } from "@/components/students/academic-records-panel";
-import { formatDate, formatDateTime, shortHash } from "@/lib/format";
-
-type Degree = {
-  id: string;
-  fileName: string;
-  documentHash: string;
-  blockchainTxHash: string | null;
-  blockchainStatus: string;
-  issuedAt: string | null;
-  createdAt: string;
-};
+import {
+  StudentDegreeSection,
+  type StudentDegree,
+} from "@/components/degrees/student-degree-section";
+import { formatDate } from "@/lib/format";
 
 type Student = {
   id: string;
@@ -48,7 +36,7 @@ type Student = {
   aiRiskBand: string;
   createdAt: string;
   academicRecords: AcademicRecord[];
-  degrees: Degree[];
+  degrees: StudentDegree[];
 };
 
 export default function StudentDetailPage() {
@@ -231,44 +219,11 @@ export default function StudentDetailPage() {
             onChanged={load}
           />
 
-          <Card className="p-5">
-            <div className="flex items-center gap-2">
-              <GraduationCap className="size-4 text-muted-foreground" />
-              <h3 className="font-heading text-sm font-semibold">
-                Degree Certificate
-              </h3>
-            </div>
-            {student.degrees.length === 0 ? (
-              <div className="mt-3 rounded-lg border border-dashed bg-muted/30 p-4 text-sm text-muted-foreground">
-                No degree certificate on record. A degree can be generated and
-                notarized on the blockchain from the Degrees page once the
-                student has graduated.
-              </div>
-            ) : (
-              <div className="mt-3 space-y-3">
-                {student.degrees.map((d) => (
-                  <div
-                    key={d.id}
-                    className="rounded-lg border p-3 text-sm"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium">{d.fileName}</span>
-                      <StatusBadge status={d.blockchainStatus} />
-                    </div>
-                    <p className="mt-1 flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-                      <ShieldCheck className="size-3.5" />
-                      {shortHash(d.documentHash, 14, 10)}
-                    </p>
-                    {d.issuedAt && (
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        Issued {formatDateTime(d.issuedAt)}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
+          <StudentDegreeSection
+            studentId={student.id}
+            degree={student.degrees[0] ?? null}
+            onChanged={load}
+          />
         </div>
       </div>
 

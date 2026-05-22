@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { MetaMaskConnect } from "@/components/admin/metamask-connect";
 import { APP_NAME, UNIVERSITY_NAME } from "@/lib/constants";
 
 const NAV = [
@@ -136,7 +137,8 @@ export function AdminShell({
           </Button>
           <div className="flex-1" />
           <div className="flex items-center gap-3">
-            <div className="text-right">
+            <MetaMaskConnect />
+            <div className="hidden text-right sm:block">
               <p className="text-sm font-medium leading-tight">{user.name}</p>
               <p className="text-xs leading-tight text-muted-foreground">
                 {user.email}

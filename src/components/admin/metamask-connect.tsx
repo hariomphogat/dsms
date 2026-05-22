@@ -15,7 +15,22 @@ export function MetaMaskConnect() {
   const [connecting, setConnecting] = useState(false);
 
   useEffect(() => {
-    getConnectedWallet().then(setAddress);
+    let mounted = true;
+    getConnectedWallet().then((a) => {
+      if (mounted) setAddress(a);
+    });
+
+    const eth = typeof window !== "undefined" ? window.ethereum : undefined;
+    const onAccountsChanged = (...args: unknown[]) => {
+      const accounts = args[0] as string[] | undefined;
+      setAddress(accounts && accounts.length > 0 ? accounts[0] : null);
+    };
+    eth?.on?.("accountsChanged", onAccountsChanged);
+
+    return () => {
+      mounted = false;
+      eth?.removeListener?.("accountsChanged", onAccountsChanged);
+    };
   }, []);
 
   async function onConnect() {

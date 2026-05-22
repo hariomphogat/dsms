@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 import { apiError } from "@/lib/api";
 import { studentUpdateSchema } from "@/lib/validation";
 import { logAudit } from "@/lib/audit";
+import { scoreStudentDetailed } from "@/lib/ml/risk-model";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -22,7 +23,8 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
   });
   if (!student) return apiError("Student not found", 404);
 
-  return NextResponse.json({ student });
+  const riskDetail = scoreStudentDetailed(student.academicRecords);
+  return NextResponse.json({ student, riskDetail });
 }
 
 export async function PUT(req: NextRequest, { params }: RouteContext) {

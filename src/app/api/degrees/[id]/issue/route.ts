@@ -60,10 +60,14 @@ export async function POST(_req: NextRequest, { params }: RouteContext) {
 
     return NextResponse.json({ degree: updated });
   } catch (error) {
-    await prisma.degree.update({
-      where: { id },
-      data: { blockchainStatus: "FAILED" },
-    });
+    try {
+      await prisma.degree.update({
+        where: { id },
+        data: { blockchainStatus: "FAILED" },
+      });
+    } catch {
+      /* the degree row may have been removed concurrently; ignore */
+    }
     const message =
       error instanceof Error ? error.message : "Blockchain transaction failed";
     await logAudit({

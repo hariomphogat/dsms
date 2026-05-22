@@ -128,7 +128,15 @@ export async function getRecentIssuances(
   limit = 30,
 ): Promise<IssuanceEvent[]> {
   const contract = getReadContract();
-  const events = await contract.queryFilter("CredentialIssued", 0, "latest");
+  // Scan from the contract's deployment block. 0 is fine for a local node;
+  // set CONTRACT_DEPLOY_BLOCK on public networks so the scan doesn't start
+  // from genesis (which RPC providers reject for large ranges).
+  const fromBlock = Number(process.env.CONTRACT_DEPLOY_BLOCK) || 0;
+  const events = await contract.queryFilter(
+    "CredentialIssued",
+    fromBlock,
+    "latest",
+  );
   return events
     .filter((e): e is ethers.EventLog => "args" in e)
     .map((e) => ({

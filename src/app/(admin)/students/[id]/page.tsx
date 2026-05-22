@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -39,11 +39,18 @@ type Student = {
   degrees: StudentDegree[];
 };
 
+type RiskDetail = {
+  score: number;
+  band: string;
+  contributions: { feature: string; value: number; impact: number }[];
+};
+
 export default function StudentDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const router = useRouter();
   const [student, setStudent] = useState<Student | null>(null);
+  const [riskDetail, setRiskDetail] = useState<RiskDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -51,8 +58,11 @@ export default function StudentDetailPage() {
 
   const load = useCallback(async () => {
     try {
-      const data = await apiFetch<{ student: Student }>(`/api/students/${id}`);
+      const data = await apiFetch<{ student: Student; riskDetail: RiskDetail }>(
+        `/api/students/${id}`,
+      );
       setStudent(data.student);
+      setRiskDetail(data.riskDetail);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load student");
     } finally {
@@ -204,10 +214,36 @@ export default function StudentDetailPage() {
                 style={{ width: `${Math.max(4, riskPercent)}%` }}
               />
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">
-              Computed from attendance and performance trends. A detailed,
-              explainable breakdown is available on the AI Insights page.
-            </p>
+            {riskDetail && riskDetail.contributions.length > 0 && (
+              <div className="mt-4 border-t pt-3">
+                <p className="text-xs font-medium text-muted-foreground">
+                  Key contributing factors
+                </p>
+                <ul className="mt-2 space-y-1.5">
+                  {riskDetail.contributions.slice(0, 3).map((c) => (
+                    <li
+                      key={c.feature}
+                      className="flex items-center justify-between gap-2 text-xs"
+                    >
+                      <span className="text-foreground">{c.feature}</span>
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1 font-medium",
+                          c.impact > 0 ? "text-red-600" : "text-emerald-600",
+                        )}
+                      >
+                        {c.impact > 0 ? (
+                          <ArrowUp className="size-3" />
+                        ) : (
+                          <ArrowDown className="size-3" />
+                        )}
+                        {c.impact > 0 ? "raises risk" : "lowers risk"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </Card>
         </div>
 

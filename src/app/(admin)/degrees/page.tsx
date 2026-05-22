@@ -91,7 +91,9 @@ export default function DegreesPage() {
 
   const total = degrees.length;
   const issued = degrees.filter((d) => d.blockchainStatus === "ISSUED").length;
-  const pending = total - issued;
+  const pending = degrees.filter(
+    (d) => d.blockchainStatus !== "ISSUED",
+  ).length;
   const visible =
     filter === "ALL"
       ? degrees

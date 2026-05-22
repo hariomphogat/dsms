@@ -6,7 +6,6 @@ export type ParsedStudentFields = {
   fullName?: string;
   registrationNumber?: string;
   programName?: string;
-  graduationDate?: string;
 };
 
 /** Runs OCR on an image and returns the raw recognized text. */
@@ -58,12 +57,6 @@ export function parseStudentFields(text: string): ParsedStudentFields {
     /((?:B\.?Sc|M\.?Sc|B\.?A|M\.?A|Ph\.?D|Bachelor|Master)[A-Za-z. ]{2,45})/i,
   );
   if (program) fields.programName = program[1].replace(/\s+/g, " ").trim();
-
-  // A date in common formats.
-  const date = clean.match(
-    /\b(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})\b/,
-  );
-  if (date) fields.graduationDate = date[1].trim();
 
   return fields;
 }

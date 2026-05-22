@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Download } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -58,6 +58,44 @@ export default function StudentsPage() {
     return () => clearTimeout(t);
   }, [load]);
 
+  function exportCsv() {
+    const cell = (v: string) =>
+      /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+    const headers = [
+      "registrationNumber",
+      "fullName",
+      "email",
+      "programName",
+      "status",
+      "aiRiskBand",
+      "enrollmentDate",
+      "academicRecords",
+      "degrees",
+    ];
+    const lines = students.map((s) =>
+      [
+        s.registrationNumber,
+        s.fullName,
+        s.email ?? "",
+        s.programName,
+        s.status,
+        s.aiRiskBand,
+        s.enrollmentDate.slice(0, 10),
+        String(s._count.academicRecords),
+        String(s._count.degrees),
+      ]
+        .map(cell)
+        .join(","),
+    );
+    const csv = [headers.join(","), ...lines].join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `dsms-students-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -67,10 +105,23 @@ export default function StudentsPage() {
             Manage student records across the full academic lifecycle
           </p>
         </div>
-        <Link href="/students/new" className={cn(buttonVariants(), "gap-1.5")}>
-          <Plus className="size-4" />
-          Add Student
-        </Link>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={exportCsv}
+            disabled={students.length === 0}
+          >
+            <Download className="size-4" />
+            Export CSV
+          </Button>
+          <Link
+            href="/students/new"
+            className={cn(buttonVariants(), "gap-1.5")}
+          >
+            <Plus className="size-4" />
+            Add Student
+          </Link>
+        </div>
       </div>
 
       <Card className="p-4">

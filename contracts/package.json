@@ -1,0 +1,13 @@
+{
+  "name": "dsms-contracts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Smart contracts for the Decentralized Student Management System",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "node": "hardhat node",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost",
+    "deploy:amoy": "hardhat run scripts/deploy.js --network amoy"
+  }
+}

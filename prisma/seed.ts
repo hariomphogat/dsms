@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { computeStudentRisk } from "../src/lib/risk";
 
 const prisma = new PrismaClient();
 
@@ -84,16 +85,6 @@ function makeRecords(tier: Tier, semesters: number): RecordSeed[] {
   return records;
 }
 
-function heuristicRisk(records: RecordSeed[]): { score: number; band: string } {
-  if (records.length === 0) return { score: 0.5, band: "Medium" };
-  const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-  const avgAtt = avg(records.map((r) => r.attendancePercentage));
-  const avgScore = avg(records.map((r) => (r.assignmentScore + r.projectScore) / 2));
-  const score = clamp(1 - (0.6 * (avgAtt / 100) + 0.4 * (avgScore / 100)), 0, 1);
-  const band = score >= 0.5 ? "High" : score >= 0.3 ? "Medium" : "Low";
-  return { score: round1(score * 100) / 100, band };
-}
-
 async function main() {
   console.log("Seeding DSMS database...");
 
@@ -116,7 +107,7 @@ async function main() {
 
   for (const s of STUDENTS) {
     const records = makeRecords(s.tier, s.semesters);
-    const risk = heuristicRisk(records);
+    const risk = computeStudentRisk(records);
     await prisma.student.create({
       data: {
         registrationNumber: s.registrationNumber,

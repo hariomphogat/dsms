@@ -29,7 +29,7 @@ putting a tamper-proof fingerprint of every degree on a blockchain."
 
 ### 2. Landing page → Admin dashboard (1 min)
 - Open `/`, point out the public Verify / Transparency entry points.
-- Sign in (`admin@hs-rm.de` / `Admin@12345`).
+- Sign in (`admin@mdu.ac.in` / `Admin@12345`).
 - On the dashboard, show the student totals, the **AI risk distribution**,
   and the recent blockchain activity. *Proves: this is a real management
   system, not a single-purpose tool.*

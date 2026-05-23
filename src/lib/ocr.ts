@@ -5,7 +5,6 @@
 export type ParsedStudentFields = {
   fullName?: string;
   registrationNumber?: string;
-  programName?: string;
 };
 
 /** Runs OCR on an image and returns the raw recognized text. */
@@ -38,7 +37,7 @@ export function parseStudentFields(text: string): ParsedStudentFields {
   const regLabelled = clean.match(
     /reg(?:istration)?\.?\s*(?:no|number|id)?\.?\s*[:\-]?\s*([A-Z0-9][A-Z0-9\-/]{4,})/i,
   );
-  const regToken = clean.match(/\b([A-Z]{2,6}[-/]\d{2,4}[-/]\d{1,5})\b/);
+  const regToken = clean.match(/\b([A-Z]{2,6}[\-/]\d{2,4}[\-/]\d{1,5})\b/);
   if (regLabelled) fields.registrationNumber = regLabelled[1].trim();
   else if (regToken) fields.registrationNumber = regToken[1].trim();
 
@@ -51,12 +50,6 @@ export function parseStudentFields(text: string): ParsedStudentFields {
   );
   if (nameLabelled) fields.fullName = nameLabelled[1].trim();
   else if (nameCertify) fields.fullName = nameCertify[1].trim();
-
-  // Program / degree.
-  const program = clean.match(
-    /((?:B\.?Sc|M\.?Sc|B\.?A|M\.?A|Ph\.?D|Bachelor|Master)[A-Za-z. ]{2,45})/i,
-  );
-  if (program) fields.programName = program[1].replace(/\s+/g, " ").trim();
 
   return fields;
 }

@@ -27,7 +27,7 @@ export async function GET() {
       select: {
         registrationNumber: true,
         fullName: true,
-        programName: true,
+        program: { select: { name: true } },
       },
     });
     const byReg = new Map(students.map((s) => [s.registrationNumber, s]));
@@ -35,7 +35,7 @@ export async function GET() {
     const enriched = issuances.map((i) => ({
       ...i,
       studentName: byReg.get(i.studentId)?.fullName ?? null,
-      programName: byReg.get(i.studentId)?.programName ?? null,
+      programName: byReg.get(i.studentId)?.program.name ?? null,
     }));
 
     return NextResponse.json({ total, issuances: enriched });

@@ -13,7 +13,9 @@ export async function POST() {
   const modelInfo = retrainModel();
 
   const students = await prisma.student.findMany({
-    include: { academicRecords: true },
+    include: {
+      academicRecords: { include: { subjectMarks: true } },
+    },
   });
 
   let rescored = 0;

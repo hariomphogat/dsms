@@ -3,23 +3,22 @@ import Papa from "papaparse";
 export const CSV_HEADERS = [
   "registrationNumber",
   "fullName",
+  "fatherName",
+  "motherName",
   "email",
   "dateOfBirth",
   "enrollmentDate",
-  "programName",
+  "programCode",
   "status",
-  "semester",
-  "attendancePercentage",
-  "assignmentScore",
-  "projectScore",
 ];
 
-/** A ready-to-fill CSV template (headers + example rows). */
+/** Sample CSV the admin can download as a template. `programCode` must match
+ *  a DegreeProgram code that exists in the system. */
 export const CSV_TEMPLATE = [
   CSV_HEADERS.join(","),
-  "HSRM-2025-101,Maria Gomez,maria.gomez@student.hs-rm.de,2002-03-15,2025-04-01,M.Sc. Data Science,ENROLLED,1,88,82,85",
-  "HSRM-2025-102,Chen Wei,chen.wei@student.hs-rm.de,2001-11-20,2025-04-01,M.Sc. Computer Science,ENROLLED,1,74,68,71",
-  "HSRM-2022-201,Aisha Khan,aisha.khan@student.hs-rm.de,1999-06-10,2022-10-01,B.Sc. Business Informatics,GRADUATED,6,91,88,90",
+  "MDU/2024/CS/101,Aarav Sharma,Rajesh Sharma,Sunita Sharma,aarav.sharma@student.mdu.ac.in,2002-03-15,2024-07-15,MSC-CS-DSML,ENROLLED",
+  "MDU/2024/BSC/102,Diya Patel,Ankit Patel,Meera Patel,diya.patel@student.mdu.ac.in,2003-11-20,2024-07-15,BSC-CS,ENROLLED",
+  "MDU/2024/BTECH/103,Rohan Verma,Mohan Verma,Anita Verma,rohan.verma@student.mdu.ac.in,2003-06-10,2024-07-15,BTECH,ENROLLED",
 ].join("\n");
 
 export type CsvRow = Record<string, string>;

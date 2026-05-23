@@ -12,15 +12,24 @@ import { Card } from "@/components/ui/card";
 import { NativeSelect } from "@/components/ui/native-select";
 import { RiskBadge } from "@/components/admin/risk-badge";
 import { StatusBadge } from "@/components/admin/status-badge";
-import { STUDENT_STATUSES, PROGRAMS } from "@/lib/constants";
+import { STUDENT_STATUSES } from "@/lib/constants";
 import { formatDate } from "@/lib/format";
+
+type Program = {
+  id: string;
+  name: string;
+  code: string;
+  status: string;
+  totalSemesters: number;
+};
 
 type StudentRow = {
   id: string;
   registrationNumber: string;
   fullName: string;
   email: string | null;
-  programName: string;
+  fatherName: string | null;
+  program: { id: string; name: string; code: string; totalSemesters: number };
   status: string;
   aiRiskBand: string;
   enrollmentDate: string;
@@ -30,10 +39,17 @@ type StudentRow = {
 export default function StudentsPage() {
   const router = useRouter();
   const [students, setStudents] = useState<StudentRow[]>([]);
+  const [programs, setPrograms] = useState<Program[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("ALL");
-  const [program, setProgram] = useState("ALL");
+  const [programId, setProgramId] = useState("ALL");
+
+  useEffect(() => {
+    apiFetch<{ programs: Program[] }>("/api/programs")
+      .then((d) => setPrograms(d.programs))
+      .catch(() => {});
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -41,7 +57,7 @@ export default function StudentsPage() {
       const qs = new URLSearchParams();
       if (search.trim()) qs.set("search", search.trim());
       if (status !== "ALL") qs.set("status", status);
-      if (program !== "ALL") qs.set("program", program);
+      if (programId !== "ALL") qs.set("programId", programId);
       const data = await apiFetch<{ students: StudentRow[] }>(
         `/api/students?${qs.toString()}`,
       );
@@ -51,7 +67,7 @@ export default function StudentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, status, program]);
+  }, [search, status, programId]);
 
   useEffect(() => {
     const t = setTimeout(load, 250);
@@ -64,8 +80,10 @@ export default function StudentsPage() {
     const headers = [
       "registrationNumber",
       "fullName",
+      "fatherName",
       "email",
       "programName",
+      "programCode",
       "status",
       "aiRiskBand",
       "enrollmentDate",
@@ -76,8 +94,10 @@ export default function StudentsPage() {
       [
         s.registrationNumber,
         s.fullName,
+        s.fatherName ?? "",
         s.email ?? "",
-        s.programName,
+        s.program.name,
+        s.program.code,
         s.status,
         s.aiRiskBand,
         s.enrollmentDate.slice(0, 10),
@@ -130,7 +150,7 @@ export default function StudentsPage() {
             <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               className="pl-8"
-              placeholder="Search by name, registration number, email…"
+              placeholder="Search by name, registration number, email, parent name…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -148,14 +168,15 @@ export default function StudentsPage() {
             ))}
           </NativeSelect>
           <NativeSelect
-            className="w-52"
-            value={program}
-            onChange={(e) => setProgram(e.target.value)}
+            className="w-60"
+            value={programId}
+            onChange={(e) => setProgramId(e.target.value)}
           >
-            <option value="ALL">All programs</option>
-            {PROGRAMS.map((p) => (
-              <option key={p} value={p}>
-                {p}
+            <option value="ALL">All programmes</option>
+            {programs.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+                {p.status === "DISCONTINUED" ? " · Discontinued" : ""}
               </option>
             ))}
           </NativeSelect>
@@ -168,7 +189,7 @@ export default function StudentsPage() {
             <thead>
               <tr className="border-b bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <th className="px-4 py-2.5 font-medium">Student</th>
-                <th className="px-4 py-2.5 font-medium">Program</th>
+                <th className="px-4 py-2.5 font-medium">Programme</th>
                 <th className="px-4 py-2.5 font-medium">Status</th>
                 <th className="px-4 py-2.5 font-medium">AI Risk</th>
                 <th className="px-4 py-2.5 font-medium">Records</th>
@@ -189,7 +210,7 @@ export default function StudentsPage() {
                     </p>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    {s.programName}
+                    {s.program.name}
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge status={s.status} />
@@ -198,8 +219,10 @@ export default function StudentsPage() {
                     <RiskBadge band={s.aiRiskBand} />
                   </td>
                   <td className="px-4 py-3 text-xs text-muted-foreground">
-                    {s._count.academicRecords} semesters · {s._count.degrees}{" "}
-                    degrees
+                    {s._count.academicRecords} / {s.program.totalSemesters} sem
+                    {" · "}
+                    {s._count.degrees} degree
+                    {s._count.degrees === 1 ? "" : "s"}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
                     {formatDate(s.enrollmentDate)}

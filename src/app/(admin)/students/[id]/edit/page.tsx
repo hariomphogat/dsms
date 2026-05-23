@@ -17,10 +17,12 @@ type StudentResponse = {
     id: string;
     registrationNumber: string;
     fullName: string;
+    fatherName: string | null;
+    motherName: string | null;
     email: string | null;
     dateOfBirth: string | null;
     enrollmentDate: string;
-    programName: string;
+    program: { id: string };
     status: string;
   };
 };
@@ -37,12 +39,12 @@ export default function EditStudentPage() {
         setInitial({
           registrationNumber: student.registrationNumber,
           fullName: student.fullName,
+          fatherName: student.fatherName ?? "",
+          motherName: student.motherName ?? "",
           email: student.email ?? "",
-          dateOfBirth: student.dateOfBirth
-            ? student.dateOfBirth.slice(0, 10)
-            : "",
+          dateOfBirth: student.dateOfBirth ? student.dateOfBirth.slice(0, 10) : "",
           enrollmentDate: student.enrollmentDate.slice(0, 10),
-          programName: student.programName,
+          programId: student.program.id,
           status: student.status,
         });
       })
@@ -64,15 +66,9 @@ export default function EditStudentPage() {
         </p>
       </div>
 
-      {error && (
-        <Card className="p-6 text-sm text-destructive">{error}</Card>
-      )}
-      {!error && !initial && (
-        <Skeleton className="h-96 rounded-xl" />
-      )}
-      {initial && (
-        <StudentForm mode="edit" studentId={id} initial={initial} />
-      )}
+      {error && <Card className="p-6 text-sm text-destructive">{error}</Card>}
+      {!error && !initial && <Skeleton className="h-96 rounded-xl" />}
+      {initial && <StudentForm mode="edit" studentId={id} initial={initial} />}
     </div>
   );
 }

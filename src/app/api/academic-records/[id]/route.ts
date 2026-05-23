@@ -23,23 +23,45 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
   } catch {
     return apiError("Invalid request body");
   }
-
   const parsed = academicRecordUpdateSchema.safeParse(body);
   if (!parsed.success) {
     return apiError(parsed.error.issues[0]?.message ?? "Invalid record data", 422);
   }
   const d = parsed.data;
 
-  const data: Prisma.AcademicRecordUpdateInput = {};
-  if (d.semester !== undefined) data.semester = d.semester;
-  if (d.attendancePercentage !== undefined) {
-    data.attendancePercentage = d.attendancePercentage;
-  }
-  if (d.assignmentScore !== undefined) data.assignmentScore = d.assignmentScore;
-  if (d.projectScore !== undefined) data.projectScore = d.projectScore;
-  if (d.remarks !== undefined) data.remarks = d.remarks ? d.remarks : null;
+  // Atomically update the record + replace the subject list (if provided).
+  const updated = await prisma.$transaction(async (tx) => {
+    if (d.subjects !== undefined) {
+      await tx.subjectMark.deleteMany({ where: { academicRecordId: id } });
+    }
+    const data: Prisma.AcademicRecordUpdateInput = {};
+    if (d.semester !== undefined) data.semester = d.semester;
+    if (d.examRollNumber !== undefined) {
+      data.examRollNumber = d.examRollNumber ? d.examRollNumber : null;
+    }
+    if (d.attendancePercentage !== undefined) {
+      data.attendancePercentage = d.attendancePercentage;
+    }
+    if (d.remarks !== undefined) data.remarks = d.remarks ? d.remarks : null;
+    if (d.subjects !== undefined) {
+      data.subjectMarks = {
+        create: d.subjects.map((s) => ({
+          subjectCode: s.subjectCode,
+          subjectName: s.subjectName,
+          sessionalObtained: s.sessionalObtained,
+          sessionalMax: s.sessionalMax,
+          examObtained: s.examObtained,
+          examMax: s.examMax,
+        })),
+      };
+    }
+    return tx.academicRecord.update({
+      where: { id },
+      data,
+      include: { subjectMarks: true },
+    });
+  });
 
-  const updated = await prisma.academicRecord.update({ where: { id }, data });
   await recomputeAndSaveRisk(record.studentId);
 
   await logAudit({
@@ -48,7 +70,11 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
     action: "UPDATE",
     entityType: "ACADEMIC_RECORD",
     entityId: id,
-    details: { studentId: record.studentId, semester: updated.semester },
+    details: {
+      studentId: record.studentId,
+      semester: updated.semester,
+      subjectsReplaced: d.subjects !== undefined,
+    },
   });
 
   return NextResponse.json({ record: updated });

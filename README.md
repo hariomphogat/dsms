@@ -4,7 +4,7 @@ A hybrid **Web2 / Web3** application that manages the complete student
 lifecycle in a relational database while anchoring every degree certificate
 to an immutable, publicly verifiable **blockchain registry**.
 
-Built for Hochschule RheinMain as a demonstration of a legacy management
+Built for Maharshi Dayanand University as a demonstration of a legacy management
 system that genuinely serves the purpose of blockchain — not a thin wrapper
 around a pre-built tool.
 
@@ -97,7 +97,7 @@ Open **http://localhost:3000**.
 
 | Email | Password |
 |-------|----------|
-| `admin@hs-rm.de` | `Admin@12345` |
+| `admin@mdu.ac.in` | `Admin@12345` |
 
 ## Demo walkthrough
 

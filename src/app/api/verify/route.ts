@@ -44,8 +44,8 @@ export async function POST(req: NextRequest) {
       student: {
         select: {
           fullName: true,
-          programName: true,
           registrationNumber: true,
+          program: { select: { name: true } },
         },
       },
     },
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
       ? {
           fileName: degree.fileName,
           studentName: degree.student.fullName,
-          programName: degree.student.programName,
+          programName: degree.student.program.name,
           registrationNumber: degree.student.registrationNumber,
           issuedAt: degree.issuedAt,
         }

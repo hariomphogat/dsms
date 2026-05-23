@@ -10,7 +10,12 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
-import { APP_FULL_NAME, APP_NAME, UNIVERSITY_NAME } from "@/lib/constants";
+import {
+  APP_FULL_NAME,
+  APP_NAME,
+  COPYRIGHT_HOLDER,
+  UNIVERSITY_NAME,
+} from "@/lib/constants";
 
 export default function HomePage() {
   return (
@@ -144,7 +149,8 @@ export default function HomePage() {
       </section>
 
       <footer className="border-t border-slate-800 px-6 py-6 text-center text-xs text-slate-500">
-        {APP_NAME} · {UNIVERSITY_NAME} · Decentralized credential registry
+        © {new Date().getFullYear()} {COPYRIGHT_HOLDER} · {APP_NAME} ·{" "}
+        {UNIVERSITY_NAME}
       </footer>
     </main>
   );

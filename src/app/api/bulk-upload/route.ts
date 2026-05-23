@@ -4,11 +4,6 @@ import { getSession } from "@/lib/session";
 import { apiError } from "@/lib/api";
 import { logAudit } from "@/lib/audit";
 import { parseCsv } from "@/lib/csv";
-import { computeStudentRisk } from "@/lib/ml/risk-model";
-import { sha256Hex } from "@/lib/hash";
-import { generateDegreePdf } from "@/lib/pdf";
-import { saveDegreeFile, degreeFileName } from "@/lib/storage";
-import { batchIssueOnChain, isChainConfigured } from "@/lib/blockchain";
 
 type RowResult = {
   row: number;
@@ -38,25 +33,29 @@ export async function POST(req: NextRequest) {
     return apiError(errors[0] ?? "The CSV contains no data rows", 422);
   }
 
+  // Build a lookup of existing programmes by code (case-insensitive).
+  const programs = await prisma.degreeProgram.findMany();
+  const programByCode = new Map(
+    programs.map((p) => [p.code.toUpperCase(), p]),
+  );
+
   const results: RowResult[] = [];
-  const pendingDegrees: { degreeId: string; hash: string; regNo: string }[] =
-    [];
 
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
-    const lineNo = i + 2; // line 1 is the header
+    const lineNo = i + 2;
     const regNo = (row.registrationNumber ?? "").trim();
     const fullName = (row.fullName ?? "").trim();
     const enrollmentDate = (row.enrollmentDate ?? "").trim();
-    const programName = (row.programName ?? "").trim();
+    const programCode = (row.programCode ?? "").trim().toUpperCase();
 
-    if (!regNo || !fullName || !enrollmentDate || !programName) {
+    if (!regNo || !fullName || !enrollmentDate || !programCode) {
       results.push({
         row: lineNo,
         registrationNumber: regNo || "—",
         status: "error",
         message:
-          "Missing a required field (registrationNumber, fullName, enrollmentDate, programName)",
+          "Missing a required field (registrationNumber, fullName, enrollmentDate, programCode)",
       });
       continue;
     }
@@ -68,6 +67,26 @@ export async function POST(req: NextRequest) {
         registrationNumber: regNo,
         status: "error",
         message: "enrollmentDate is not a valid date",
+      });
+      continue;
+    }
+
+    const program = programByCode.get(programCode);
+    if (!program) {
+      results.push({
+        row: lineNo,
+        registrationNumber: regNo,
+        status: "error",
+        message: `Unknown programme code "${programCode}" — add it from the Programmes page first`,
+      });
+      continue;
+    }
+    if (program.status !== "ACTIVE") {
+      results.push({
+        row: lineNo,
+        registrationNumber: regNo,
+        status: "error",
+        message: `Programme "${program.name}" is discontinued — cannot enrol new students`,
       });
       continue;
     }
@@ -90,85 +109,27 @@ export async function POST(req: NextRequest) {
     const dob = (row.dateOfBirth ?? "").trim();
 
     try {
-      const semester = parseInt(row.semester ?? "", 10);
-      const attendance = parseFloat(row.attendancePercentage ?? "");
-      const assignment = parseFloat(row.assignmentScore ?? "");
-      const project = parseFloat(row.projectScore ?? "");
-      const hasRecord =
-        Number.isFinite(semester) &&
-        Number.isFinite(attendance) &&
-        Number.isFinite(assignment) &&
-        Number.isFinite(project);
-
-      const records = hasRecord
-        ? [
-            {
-              semester,
-              attendancePercentage: attendance,
-              assignmentScore: assignment,
-              projectScore: project,
-            },
-          ]
-        : [];
-      const risk = computeStudentRisk(records);
-
-      const student = await prisma.student.create({
+      await prisma.student.create({
         data: {
           registrationNumber: regNo,
           fullName,
+          fatherName: (row.fatherName ?? "").trim() || null,
+          motherName: (row.motherName ?? "").trim() || null,
           email: (row.email ?? "").trim() || null,
           dateOfBirth:
             dob && !Number.isNaN(new Date(dob).getTime())
               ? new Date(dob)
               : null,
           enrollmentDate: enrollDate,
-          programName,
+          programId: program.id,
           status,
-          aiRiskScore: risk.score,
-          aiRiskBand: risk.band,
-          academicRecords: hasRecord ? { create: records } : undefined,
         },
       });
-
-      let message = "Student record created";
-
-      if (status === "GRADUATED") {
-        const pdf = await generateDegreePdf(
-          {
-            fullName,
-            registrationNumber: regNo,
-            programName,
-            enrollmentDate: enrollDate,
-          },
-          `DSMS-${regNo}`,
-          new Date(),
-        );
-        const hash = await sha256Hex(pdf);
-        const clash = await prisma.degree.findUnique({
-          where: { documentHash: hash },
-        });
-        if (!clash) {
-          const fileName = degreeFileName(regNo);
-          const fileUrl = await saveDegreeFile(fileName, pdf);
-          const degree = await prisma.degree.create({
-            data: {
-              studentId: student.id,
-              fileName,
-              fileUrl,
-              documentHash: hash,
-              blockchainStatus: "PENDING",
-            },
-          });
-          pendingDegrees.push({ degreeId: degree.id, hash, regNo });
-          message = "Student created and degree certificate generated";
-        }
-      }
-
       results.push({
         row: lineNo,
         registrationNumber: regNo,
         status: "created",
-        message,
+        message: `Created (${program.name})`,
       });
     } catch (e) {
       results.push({
@@ -180,40 +141,11 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Notarize every generated degree in a single batched transaction.
-  let batchTx: string | null = null;
-  if (pendingDegrees.length > 0 && isChainConfigured()) {
-    try {
-      const { txHash, issuer } = await batchIssueOnChain(
-        pendingDegrees.map((d) => d.hash),
-        pendingDegrees.map((d) => d.regNo),
-      );
-      batchTx = txHash;
-      const issuedAt = new Date();
-      await prisma.$transaction(
-        pendingDegrees.map((d) =>
-          prisma.degree.update({
-            where: { id: d.degreeId },
-            data: {
-              blockchainTxHash: txHash,
-              blockchainStatus: "ISSUED",
-              issuerWallet: issuer,
-              issuedAt,
-            },
-          }),
-        ),
-      );
-    } catch {
-      batchTx = null; // degrees remain PENDING and can be issued later
-    }
-  }
-
   const summary = {
     total: rows.length,
     created: results.filter((r) => r.status === "created").length,
     skipped: results.filter((r) => r.status === "skipped").length,
     errors: results.filter((r) => r.status === "error").length,
-    degreesIssued: batchTx ? pendingDegrees.length : 0,
   };
 
   await logAudit({
@@ -223,15 +155,6 @@ export async function POST(req: NextRequest) {
     entityType: "STUDENT",
     details: { source: "bulk-upload", ...summary },
   });
-  if (batchTx) {
-    await logAudit({
-      actorId: session.sub,
-      actorEmail: session.email,
-      action: "BATCH_ISSUE",
-      entityType: "DEGREE",
-      details: { count: pendingDegrees.length, txHash: batchTx },
-    });
-  }
 
-  return NextResponse.json({ summary, results, batchTx, parseErrors: errors });
+  return NextResponse.json({ summary, results, parseErrors: errors });
 }

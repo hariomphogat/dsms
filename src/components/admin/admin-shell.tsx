@@ -10,6 +10,7 @@ import {
   Upload,
   Brain,
   ScrollText,
+  BookOpen,
   LogOut,
   ShieldCheck,
   Menu,
@@ -19,11 +20,12 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { MetaMaskConnect } from "@/components/admin/metamask-connect";
-import { APP_NAME, UNIVERSITY_NAME } from "@/lib/constants";
+import { APP_NAME, COPYRIGHT_HOLDER, UNIVERSITY_NAME } from "@/lib/constants";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/students", label: "Students", icon: Users },
+  { href: "/programs", label: "Programmes", icon: BookOpen },
   { href: "/degrees", label: "Degrees", icon: GraduationCap },
   { href: "/bulk-upload", label: "Bulk Upload", icon: Upload },
   { href: "/ai-insights", label: "AI Insights", icon: Brain },
@@ -99,6 +101,10 @@ export function AdminShell({
           {UNIVERSITY_NAME}
           <br />
           Blockchain Credential Registry
+          <br />
+          <span className="mt-2 block opacity-70">
+            © {new Date().getFullYear()} {COPYRIGHT_HOLDER}
+          </span>
         </div>
       </aside>
 

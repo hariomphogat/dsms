@@ -4,13 +4,15 @@ import { getSession } from "@/lib/session";
 import { apiError } from "@/lib/api";
 import { getModelInfo, scoreStudentDetailed } from "@/lib/ml/risk-model";
 
-/** Everything the AI Insights dashboard needs: model, metrics, scored students. */
 export async function GET() {
   const session = await getSession();
   if (!session) return apiError("Unauthorized", 401);
 
   const students = await prisma.student.findMany({
-    include: { academicRecords: true },
+    include: {
+      program: { select: { name: true } },
+      academicRecords: { include: { subjectMarks: true } },
+    },
     orderBy: { fullName: "asc" },
   });
 
@@ -20,7 +22,7 @@ export async function GET() {
       id: s.id,
       fullName: s.fullName,
       registrationNumber: s.registrationNumber,
-      programName: s.programName,
+      programName: s.program.name,
       status: s.status,
       recordCount: s.academicRecords.length,
       riskScore: detail.score,

@@ -4,7 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowLeft, Pencil, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import {
+  ArrowLeft,
+  Pencil,
+  Trash2,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -23,14 +29,24 @@ import {
 } from "@/components/degrees/student-degree-section";
 import { formatDate } from "@/lib/format";
 
+type Program = {
+  id: string;
+  name: string;
+  code: string;
+  totalSemesters: number;
+  status: string;
+};
+
 type Student = {
   id: string;
   registrationNumber: string;
   fullName: string;
+  fatherName: string | null;
+  motherName: string | null;
   email: string | null;
   dateOfBirth: string | null;
   enrollmentDate: string;
-  programName: string;
+  program: Program;
   status: string;
   aiRiskScore: number;
   aiRiskBand: string;
@@ -128,7 +144,6 @@ export default function StudentDetailPage() {
         <ArrowLeft className="size-3.5" /> Back to students
       </Link>
 
-      {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1.5">
           <h1 className="font-heading text-2xl font-semibold">
@@ -162,14 +177,18 @@ export default function StudentDetailPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        {/* Left column */}
         <div className="space-y-4">
           <Card className="p-5">
             <h3 className="font-heading text-sm font-semibold">
               Student Information
             </h3>
             <dl className="mt-3 space-y-2.5 text-sm">
-              <InfoRow label="Program" value={student.programName} />
+              <InfoRow
+                label="Programme"
+                value={`${student.program.name} (${student.program.totalSemesters} sem)`}
+              />
+              <InfoRow label="Father's Name" value={student.fatherName || "—"} />
+              <InfoRow label="Mother's Name" value={student.motherName || "—"} />
               <InfoRow label="Email" value={student.email || "—"} />
               <InfoRow
                 label="Date of Birth"
@@ -187,11 +206,9 @@ export default function StudentDetailPage() {
           </Card>
 
           <Card className="p-5">
-            <div className="flex items-center gap-2">
-              <h3 className="font-heading text-sm font-semibold">
-                AI Risk Assessment
-              </h3>
-            </div>
+            <h3 className="font-heading text-sm font-semibold">
+              AI Risk Assessment
+            </h3>
             <p className="mt-1 text-xs text-muted-foreground">
               Predicted dropout / failure risk
             </p>
@@ -247,10 +264,10 @@ export default function StudentDetailPage() {
           </Card>
         </div>
 
-        {/* Right column */}
         <div className="space-y-4 lg:col-span-2">
           <AcademicRecordsPanel
             studentId={student.id}
+            programTotalSemesters={student.program.totalSemesters}
             records={student.academicRecords}
             onChanged={load}
           />
@@ -267,7 +284,7 @@ export default function StudentDetailPage() {
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
         title="Delete student record?"
-        description={`This permanently removes ${student.fullName}, all academic records and any degree records. This cannot be undone.`}
+        description={`This permanently removes ${student.fullName}, all academic records and any degree records. Only allowed within 90 days of creation.`}
         confirmLabel="Delete Student"
         destructive
         loading={deleting}

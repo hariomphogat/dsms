@@ -1,12 +1,15 @@
 import { prisma } from "./db";
-import { computeStudentRisk } from "./risk";
+import { computeStudentRisk } from "./ml/risk-model";
 
 /**
  * Recomputes a student's AI risk score from their current academic records
- * and persists it. Called whenever academic records change.
+ * (including per-subject marks) and persists it.
  */
 export async function recomputeAndSaveRisk(studentId: string): Promise<void> {
-  const records = await prisma.academicRecord.findMany({ where: { studentId } });
+  const records = await prisma.academicRecord.findMany({
+    where: { studentId },
+    include: { subjectMarks: true },
+  });
   const { score, band } = computeStudentRisk(records);
   await prisma.student.update({
     where: { id: studentId },

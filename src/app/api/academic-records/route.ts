@@ -23,8 +23,17 @@ export async function POST(req: NextRequest) {
   }
   const d = parsed.data;
 
-  const student = await prisma.student.findUnique({ where: { id: d.studentId } });
+  const student = await prisma.student.findUnique({
+    where: { id: d.studentId },
+    include: { program: true },
+  });
   if (!student) return apiError("Student not found", 404);
+  if (d.semester > student.program.totalSemesters) {
+    return apiError(
+      `${student.program.name} has only ${student.program.totalSemesters} semester(s)`,
+      422,
+    );
+  }
 
   const duplicate = await prisma.academicRecord.findFirst({
     where: { studentId: d.studentId, semester: d.semester },
@@ -37,11 +46,21 @@ export async function POST(req: NextRequest) {
     data: {
       studentId: d.studentId,
       semester: d.semester,
+      examRollNumber: d.examRollNumber ? d.examRollNumber : null,
       attendancePercentage: d.attendancePercentage,
-      assignmentScore: d.assignmentScore,
-      projectScore: d.projectScore,
       remarks: d.remarks ? d.remarks : null,
+      subjectMarks: {
+        create: d.subjects.map((s) => ({
+          subjectCode: s.subjectCode,
+          subjectName: s.subjectName,
+          sessionalObtained: s.sessionalObtained,
+          sessionalMax: s.sessionalMax,
+          examObtained: s.examObtained,
+          examMax: s.examMax,
+        })),
+      },
     },
+    include: { subjectMarks: true },
   });
 
   await recomputeAndSaveRisk(d.studentId);
@@ -52,7 +71,11 @@ export async function POST(req: NextRequest) {
     action: "CREATE",
     entityType: "ACADEMIC_RECORD",
     entityId: record.id,
-    details: { studentId: d.studentId, semester: d.semester },
+    details: {
+      studentId: d.studentId,
+      semester: d.semester,
+      subjectCount: d.subjects.length,
+    },
   });
 
   return NextResponse.json({ record }, { status: 201 });

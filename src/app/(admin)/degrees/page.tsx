@@ -35,7 +35,7 @@ type Degree = {
     id: string;
     fullName: string;
     registrationNumber: string;
-    programName: string;
+    program: { name: string };
   };
 };
 

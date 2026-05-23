@@ -4,6 +4,7 @@ import { verifySession, SESSION_COOKIE } from "@/lib/auth";
 const PROTECTED_PREFIXES = [
   "/dashboard",
   "/students",
+  "/programs",
   "/degrees",
   "/bulk-upload",
   "/audit-log",
@@ -34,6 +35,7 @@ export const config = {
   matcher: [
     "/dashboard/:path*",
     "/students/:path*",
+    "/programs/:path*",
     "/degrees/:path*",
     "/bulk-upload/:path*",
     "/audit-log/:path*",

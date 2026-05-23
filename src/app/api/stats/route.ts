@@ -22,7 +22,7 @@ export async function GET() {
     prisma.academicRecord.count(),
     prisma.degree.count(),
     prisma.student.groupBy({ by: ["status"], _count: { _all: true } }),
-    prisma.student.groupBy({ by: ["programName"], _count: { _all: true } }),
+    prisma.student.groupBy({ by: ["programId"], _count: { _all: true } }),
     prisma.student.groupBy({ by: ["aiRiskBand"], _count: { _all: true } }),
     prisma.degree.groupBy({ by: ["blockchainStatus"], _count: { _all: true } }),
     prisma.student.findMany({
@@ -32,10 +32,10 @@ export async function GET() {
         id: true,
         fullName: true,
         registrationNumber: true,
-        programName: true,
         enrollmentDate: true,
         status: true,
         aiRiskBand: true,
+        program: { select: { name: true } },
       },
     }),
     prisma.degree.findMany({
@@ -71,9 +71,32 @@ export async function GET() {
     degreeStatusCounts[g.blockchainStatus] = g._count._all;
   }
 
+  // Convert programId groups into named programmes.
+  const programIds = programGroups.map((g) => g.programId);
+  const programs = programIds.length
+    ? await prisma.degreeProgram.findMany({
+        where: { id: { in: programIds } },
+        select: { id: true, name: true },
+      })
+    : [];
+  const programNameById = new Map(programs.map((p) => [p.id, p.name]));
   const programCounts = programGroups
-    .map((g) => ({ program: g.programName, count: g._count._all }))
+    .map((g) => ({
+      program: programNameById.get(g.programId) ?? "Unknown",
+      count: g._count._all,
+    }))
     .sort((a, b) => b.count - a.count);
+
+  // Flatten the recent-students payload back to the shape the dashboard expects.
+  const flatRecentStudents = recentStudents.map((s) => ({
+    id: s.id,
+    fullName: s.fullName,
+    registrationNumber: s.registrationNumber,
+    programName: s.program.name,
+    enrollmentDate: s.enrollmentDate,
+    status: s.status,
+    aiRiskBand: s.aiRiskBand,
+  }));
 
   return NextResponse.json({
     totalStudents,
@@ -83,7 +106,7 @@ export async function GET() {
     riskCounts,
     degreeStatusCounts,
     programCounts,
-    recentStudents,
+    recentStudents: flatRecentStudents,
     recentDegrees,
   });
 }

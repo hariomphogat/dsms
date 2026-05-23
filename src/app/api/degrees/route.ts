@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
           id: true,
           fullName: true,
           registrationNumber: true,
-          programName: true,
+          program: { select: { name: true } },
         },
       },
     },
@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ degrees });
 }
 
-/** Uploads an existing (e.g. legacy) degree PDF for a student. */
+/** Uploads an existing degree PDF for a student (legacy or pre-printed). */
 export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session) return apiError("Unauthorized", 401);
@@ -55,10 +55,7 @@ export async function POST(req: NextRequest) {
 
   const existing = await prisma.degree.findFirst({ where: { studentId } });
   if (existing) {
-    return apiError(
-      "This student already has a degree certificate on record",
-      409,
-    );
+    return apiError("This student already has a degree certificate on record", 409);
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());

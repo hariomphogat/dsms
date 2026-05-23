@@ -1,6 +1,6 @@
 # Decentralized Student Management System — Technical Documentation
 
-**Institution:** Hochschule RheinMain
+**Institution:** Maharshi Dayanand University
 **Project type:** Hybrid Web2 / Web3 legacy management application
 **Blockchain target:** Local EVM node (development) · Polygon Amoy testnet (production)
 
@@ -21,6 +21,22 @@ benefits from a fast, queryable, mutable database) with a **Web3 registry**
 *cryptographic hash* of each degree is written to the blockchain; the
 documents and personal data remain off-chain. This separation is the core
 design idea of the project.
+
+---
+
+### 1.1 On the name "decentralized"
+
+Strictly, the *management* side is centralized — the university operates
+the database and issues the credentials. The *verification* side, by
+contrast, is fully decentralized: the credential's hash lives on a public
+blockchain, and any verifier checks the document directly against the
+chain without trusting the university's servers, staff, or availability.
+This split — centralized issuance, decentralized verification — is the
+same architecture as W3C Verifiable Credentials and most modern academic
+credentialing protocols, all of which are referred to as "decentralized."
+The name reflects the part of the design that delivers the new property
+(public, trustless verification), not the part that is unchanged from a
+traditional management system.
 
 ---
 
@@ -148,25 +164,36 @@ All dependencies are free and open source.
 
 ## 6. Database Design
 
-The relational schema (`prisma/schema.prisma`) has five tables:
+The relational schema (`prisma/schema.prisma`) has **seven tables**:
 
 - **User** — university staff accounts: email, bcrypt password hash, role,
   optional linked wallet address.
-- **Student** — registration number (unique), name, contact details,
-  enrollment date, program, lifecycle status, and the cached AI risk score
-  and band.
-- **AcademicRecord** — one row per semester per student: attendance
-  percentage, assignment score, project score, remarks. Cascade-deletes
-  with the student.
+- **DegreeProgram** — every programme the university offers (code, name,
+  total semesters, `ACTIVE` / `DISCONTINUED` status). Discontinued
+  programmes stay in the database so alumni records are preserved.
+- **Student** — registration number (unique), name, **father's and
+  mother's name**, contact details, enrollment date, FK to
+  `DegreeProgram`, lifecycle status, and the cached AI risk score and
+  band. A student record can only be hard-deleted within 90 days of
+  creation; after that, the lifecycle status must be set to `WITHDRAWN`.
+- **AcademicRecord** — one row per (student, semester). Holds the
+  semester's **exam roll number**, attendance percentage, and remarks.
+  Cascade-deletes with the student.
+- **SubjectMark** — per-subject marks within a semester: subject code,
+  subject name, **sessional (obtained / max)** and **end-of-semester
+  exam (obtained / max)**. Total marks are computed as the sum. Cascade-
+  deletes with the academic record.
 - **Degree** — one degree certificate: file reference, the SHA-256
   `documentHash` (unique), the blockchain transaction hash, notarization
   status, issuer wallet, and issuance timestamp.
 - **AuditLog** — an append-only record of every privileged action: the
   actor, action type, entity type, entity id, and a JSON detail payload.
 
-Relationships: `User 1—* AuditLog`, `Student 1—* AcademicRecord`,
+Relationships: `User 1—* AuditLog`, `DegreeProgram 1—* Student`,
+`Student 1—* AcademicRecord`, `AcademicRecord 1—* SubjectMark`,
 `Student 1—* Degree`. The schema avoids database-native enums and array
-types so it is portable to PostgreSQL without modification.
+types so it is portable to PostgreSQL (or libSQL / Turso) without
+modification.
 
 ---
 
@@ -221,13 +248,23 @@ httpOnly cookie. A Next.js middleware verifies the token on every admin
 route; API routes additionally re-check the session. The public portal
 needs no authentication.
 
-**8.2 Student records.** Full create/read/update/delete for students and
-their per-semester academic records, with search and filtering. Every
-mutation is validated with `zod` schemas and written to the audit log.
+**8.2 Student records.** Full create/read/update/delete for students,
+including father's and mother's names. Academic records are kept at two
+levels: a per-semester record (exam roll number, attendance, remarks) and
+a list of per-subject marks (subject code, subject name, sessional and
+exam marks each with their own obtained / max). Every mutation is
+validated with `zod` schemas and written to the audit log. A student can
+only be hard-deleted within 90 days of creation; afterwards the record
+must be preserved (status `WITHDRAWN`).
 
-**8.3 Degree issuance.** The system generates an official certificate PDF,
-computes its SHA-256 hash, and — on the admin's action — notarizes that
-hash on-chain. Single and batched issuance are both supported.
+**8.3 Degree issuance.** The system generates an **official two-page**
+certificate PDF — page 1 is the degree itself (with the overall
+percentage and result), page 2 is a full marksheet listing every subject
+in every semester with sessional, exam, and total marks. Generation is
+blocked unless the student has a complete academic record set (one record
+per semester of their programme, each with at least one subject). The
+exact PDF bytes are SHA-256 hashed and notarized on-chain. Single and
+batched issuance are both supported.
 
 **8.4 Public verification.** Described in §4 and §12. The defining property
 is that the visitor's file is hashed *in their own browser*; the server

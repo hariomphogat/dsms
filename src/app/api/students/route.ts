@@ -13,17 +13,18 @@ export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const search = searchParams.get("search")?.trim() ?? "";
   const status = searchParams.get("status")?.trim() ?? "";
-  const program = searchParams.get("program")?.trim() ?? "";
+  const programId = searchParams.get("programId")?.trim() ?? "";
 
   const where: Prisma.StudentWhereInput = {};
   if (status && status !== "ALL") where.status = status;
-  if (program && program !== "ALL") where.programName = program;
+  if (programId && programId !== "ALL") where.programId = programId;
   if (search) {
     where.OR = [
       { fullName: { contains: search } },
       { registrationNumber: { contains: search } },
       { email: { contains: search } },
-      { programName: { contains: search } },
+      { fatherName: { contains: search } },
+      { program: { name: { contains: search } } },
     ];
   }
 
@@ -31,6 +32,7 @@ export async function GET(req: NextRequest) {
     where,
     orderBy: { createdAt: "desc" },
     include: {
+      program: { select: { id: true, name: true, code: true, totalSemesters: true } },
       _count: { select: { academicRecords: true, degrees: true } },
     },
   });
@@ -48,12 +50,19 @@ export async function POST(req: NextRequest) {
   } catch {
     return apiError("Invalid request body");
   }
-
   const parsed = studentCreateSchema.safeParse(body);
   if (!parsed.success) {
     return apiError(parsed.error.issues[0]?.message ?? "Invalid student data", 422);
   }
   const d = parsed.data;
+
+  const program = await prisma.degreeProgram.findUnique({
+    where: { id: d.programId },
+  });
+  if (!program) return apiError("Selected programme does not exist", 422);
+  if (program.status !== "ACTIVE") {
+    return apiError("Cannot enrol new students in a discontinued programme", 422);
+  }
 
   const existing = await prisma.student.findUnique({
     where: { registrationNumber: d.registrationNumber },
@@ -66,10 +75,12 @@ export async function POST(req: NextRequest) {
     data: {
       registrationNumber: d.registrationNumber,
       fullName: d.fullName,
+      fatherName: d.fatherName ? d.fatherName : null,
+      motherName: d.motherName ? d.motherName : null,
       email: d.email ? d.email : null,
       dateOfBirth: d.dateOfBirth ? new Date(d.dateOfBirth) : null,
       enrollmentDate: new Date(d.enrollmentDate),
-      programName: d.programName,
+      programId: d.programId,
       status: d.status,
     },
   });
@@ -83,6 +94,7 @@ export async function POST(req: NextRequest) {
     details: {
       registrationNumber: student.registrationNumber,
       fullName: student.fullName,
+      programId: student.programId,
     },
   });
 

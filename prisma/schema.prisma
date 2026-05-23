@@ -1,4 +1,4 @@
-// Decentralized Student Management System — data model
+// Decentralized Student Management System — data model (v2).
 // SQLite for local development; schema kept PostgreSQL-compatible.
 
 generator client {
@@ -22,6 +22,19 @@ model User {
   auditLogs     AuditLog[]
 }
 
+/// A degree programme the university offers.
+/// status: ACTIVE | DISCONTINUED
+model DegreeProgram {
+  id             String    @id @default(cuid())
+  code           String    @unique
+  name           String    @unique
+  totalSemesters Int
+  status         String    @default("ACTIVE")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  students       Student[]
+}
+
 /// A student and their lifecycle status.
 /// status: ENROLLED | GRADUATED | WITHDRAWN
 /// aiRiskBand: Low | Medium | High
@@ -29,10 +42,13 @@ model Student {
   id                 String           @id @default(cuid())
   registrationNumber String           @unique
   fullName           String
+  fatherName         String?
+  motherName         String?
   email              String?
   dateOfBirth        DateTime?
   enrollmentDate     DateTime
-  programName        String
+  programId          String
+  program            DegreeProgram    @relation(fields: [programId], references: [id])
   status             String           @default("ENROLLED")
   aiRiskScore        Float            @default(0)
   aiRiskBand         String           @default("Low")
@@ -43,17 +59,35 @@ model Student {
   degrees            Degree[]
 }
 
-/// Per-semester academic performance for a student.
+/// Per-semester academic record. One row per (student, semester).
+/// Subjects and their marks live in SubjectMark rows linked to this record.
 model AcademicRecord {
-  id                   String   @id @default(cuid())
+  id                   String        @id @default(cuid())
   studentId            String
-  student              Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  student              Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
   semester             Int
+  examRollNumber       String?
   attendancePercentage Float
-  assignmentScore      Float
-  projectScore         Float
   remarks              String?
-  createdAt            DateTime @default(now())
+  createdAt            DateTime      @default(now())
+  subjectMarks         SubjectMark[]
+
+  @@unique([studentId, semester])
+}
+
+/// One subject's marks within a semester record.
+/// Total marks are computed (sessional + exam) at read time.
+model SubjectMark {
+  id                String         @id @default(cuid())
+  academicRecordId  String
+  academicRecord    AcademicRecord @relation(fields: [academicRecordId], references: [id], onDelete: Cascade)
+  subjectCode       String
+  subjectName       String
+  sessionalObtained Float
+  sessionalMax      Float
+  examObtained      Float
+  examMax           Float
+  createdAt         DateTime       @default(now())
 }
 
 /// A degree certificate; its hash is notarized on-chain.
@@ -73,8 +107,6 @@ model Degree {
 }
 
 /// Immutable Web2 audit trail of every privileged action.
-/// action: CREATE | UPDATE | DELETE | ISSUE | BATCH_ISSUE | LOGIN | RETRAIN
-/// entityType: STUDENT | ACADEMIC_RECORD | DEGREE | AUTH | AI_MODEL
 model AuditLog {
   id         String   @id @default(cuid())
   actorId    String?

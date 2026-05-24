@@ -12,7 +12,7 @@ import { APP_FULL_NAME, APP_NAME, UNIVERSITY_NAME } from "@/lib/constants";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("admin@hs-rm.de");
+  const [email, setEmail] = useState("admin@mdu.ac.in");
   const [password, setPassword] = useState("Admin@12345");
   const [loading, setLoading] = useState(false);
   const [redirectTo, setRedirectTo] = useState("/dashboard");
@@ -149,7 +149,7 @@ export default function LoginPage() {
 
           <div className="rounded-lg border border-dashed bg-muted/40 p-3 text-xs text-muted-foreground">
             <p className="font-medium text-foreground">Demo credentials</p>
-            <p className="mt-1 font-mono">admin@hs-rm.de · Admin@12345</p>
+            <p className="mt-1 font-mono">admin@mdu.ac.in · Admin@12345</p>
           </div>
 
           <p className="text-center text-xs text-muted-foreground">
